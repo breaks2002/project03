@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 数据网关</title>
+<style>
+  :root{--accent:#1677ff;--line:#e5e6eb;--text:#1f2329;--muted:#86909c;--bg:#f7f8fa}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:linear-gradient(160deg,#eef4ff,#f7f8fa 55%);display:flex;align-items:center;justify-content:center;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--text)}
+  .box{width:360px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:30px 28px;box-shadow:0 10px 40px rgba(22,119,255,.08)}
+  h1{font-size:20px;margin:0 0 4px}
+  p.sub{margin:0 0 22px;color:var(--muted);font-size:13px}
+  label{display:block;font-size:13px;margin:0 0 6px;color:#4e5969}
+  input{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:14px;outline:none;margin-bottom:16px}
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(22,119,255,.12)}
+  button{width:100%;height:40px;border:none;border-radius:8px;background:var(--accent);color:#fff;font-size:15px;cursor:pointer}
+  button:hover{background:#0958d9}button:disabled{opacity:.6;cursor:default}
+  .err{display:none;background:#fff1f0;border:1px solid #ffd6de;color:#b42318;border-radius:8px;padding:9px 12px;font-size:13px;margin-bottom:14px}
+  .foot{margin-top:18px;text-align:center;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>数据网关</h1>
+  <p class="sub">请使用分配的账号登录，查看你有权限的看板</p>
+  <div class="err" id="err"></div>
+  <form id="f">
+    <label for="u">用户名</label>
+    <input id="u" autocomplete="username" placeholder="例如 finance / sales">
+    <label for="p">密码</label>
+    <input id="p" type="password" autocomplete="current-password" placeholder="请输入密码">
+    <button id="btn" type="submit">登 录</button>
+  </form>
+  <div class="foot">数据仅在本机与内网流转</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('err').style.display = 'none';
+  $('btn').disabled = true;
+  try {
+    const r = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: $('u').value.trim(), password: $('p').value })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || '登录失败');
+    const next = new URLSearchParams(location.search).get('next');
+    location.href = (next && next.startsWith('/')) ? next : (d.next || '/home');
+  } catch (err) {
+    $('err').textContent = err.message;
+    $('err').style.display = 'block';
+    $('btn').disabled = false;
+  }
+});
+</script>
+</body>
+</html>

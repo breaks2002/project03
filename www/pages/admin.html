@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 · 自研网关</title>
+<style>
+  :root{--bg:#f4f6fa;--card:#fff;--line:#e5e8f0;--text:#1f2329;--muted:#86909c;--accent:#1677ff;--danger:#e5395c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px}
+  .wrap{max-width:1120px;margin:0 auto;padding:20px}
+  header{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+  header h1{font-size:19px}.sp{flex:1}
+  .badge{font-size:12px;padding:2px 9px;border-radius:4px;background:#e8f3ff;color:var(--accent)}
+  .btn{height:30px;padding:0 12px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text)}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:#0958d9;color:#fff}
+  .btn.danger{color:var(--danger);border-color:#ffd6de}.btn.danger:hover{background:#fff1f0}
+  .btn.sm{height:26px;padding:0 8px;font-size:12px;white-space:nowrap}
+  .tabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--muted);border:1px solid transparent}
+  .tab:hover{color:var(--accent)}.tab.active{background:#fff;border-color:var(--line);color:var(--accent);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+  .card h2{font-size:14px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .card h2 .hint{font-size:12px;font-weight:400;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:500;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:8px;border-bottom:1px solid #f0f2f6;vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:5px}.field label{font-size:12px;color:var(--muted)}
+  input[type=text],input[type=password],select{height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:13px;outline:none;background:#fff;color:var(--text)}
+  input:focus,select:focus{border-color:var(--accent)}
+  .msg{display:none;padding:9px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}
+  .msg.ok{display:block;background:#f6ffed;border:1px solid #b7eb8f;color:#237804}
+  .msg.err{display:block;background:#fff1f0;border:1px solid #ffd6de;color:#b42318}
+  .tag{display:inline-block;padding:1px 8px;border-radius:10px;background:#eef4ff;color:var(--accent);font-size:12px;margin:1px 2px}
+  .tag.admin{background:#fff7e6;color:#d46b08}.tag.gray{background:#f2f3f5;color:#4e5969}
+  .chk{display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px}
+  .muted{color:var(--muted);font-size:12px}
+  .pane{display:none}.pane.active{display:block}
+  .log-event{font-family:Consolas,monospace;font-size:12px}
+  .log-dax{font-family:Consolas,monospace;font-size:11.5px;color:#4e5969;max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:10}
+  .modal{background:#fff;border-radius:12px;padding:20px;width:640px;max-width:94vw;max-height:88vh;overflow:auto}
+  .modal h3{font-size:15px;margin-bottom:12px}
+  .grant{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+  .grant .grow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+  .grant input[type=text]{height:28px;font-size:12px;width:190px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>自研网关 · 管理后台</h1>
+    <span class="badge">管理员</span>
+    <div class="sp"></div>
+    <span class="muted" id="who">—</span>
+    <a class="btn" href="/home" style="text-decoration:none;display:inline-flex;align-items:center">我的看板</a>
+    <button class="btn" onclick="logout()">退出登录</button>
+  </header>
+
+  <div class="msg" id="msg"></div>
+
+  <div class="tabs">
+    <div class="tab active" data-pane="users">用户与授权</div>
+    <div class="tab" data-pane="roles">角色与页面</div>
+    <div class="tab" data-pane="aliases">模型别名</div>
+    <div class="tab" data-pane="pages">页面与模型</div>
+    <div class="tab" data-pane="semantic">语义与 AI</div>
+    <div class="tab" data-pane="audit">审计日志</div>
+  </div>
+
+  <div class="pane active" id="pane-users">
+    <div class="card">
+      <h2>新增用户 <span class="hint">用户名 2-20 位小写字母/数字/_/-，密码至少 6 位；新增后点「授权」分配模型</span></h2>
+      <div class="row">
+        <div class="field"><label>用户名</label><input type="text" id="nuUsername" placeholder="如 hr"></div>
+        <div class="field"><label>显示名</label><input type="text" id="nuName" placeholder="如 人事部"></div>
+        <div class="field"><label>角色（页面权限）</label><select id="nuRole"></select></div>
+        <div class="field"><label>初始密码</label><input type="password" id="nuPwd" placeholder="至少 6 位"></div>
+        <button class="btn primary" onclick="addUser()">新增用户</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>用户列表 <span class="hint" id="userCount"></span></h2>
+      <table>
+        <thead><tr><th>用户名</th><th>显示名</th><th>角色</th><th>数据授权</th><th style="width:260px">操作</th></tr></thead>
+        <tbody id="userBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-roles">
+    <div class="card">
+      <h2>角色与页面权限 <span class="hint">页面访问由服务端强制校验</span></h2>
+      <div id="roleList"></div>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-aliases">
+    <div class="card">
+      <h2>模型别名 <span class="hint">实例名 = 打开的 pbix 文件名；别名用于授权与前端展示</span></h2>
+      <table><thead><tr><th>实例名</th><th>状态</th><th>业务别名</th></tr></thead><tbody id="aliasBody"></tbody></table>
+      <div style="margin-top:12px"><button class="btn primary" onclick="saveAliases()">保存别名</button></div>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-pages">
+    <div class="card">
+      <h2>页面与模型绑定 <span class="hint">标题、绑定模型、使用模板（自动推导度量值）、必需度量值（可从模型选择或从页面自动提取）</span></h2>
+      <table>
+        <thead><tr><th>页面</th><th>标题</th><th>绑定模型</th><th>使用模板</th><th>必需度量值</th><th style="width:70px">操作</th></tr></thead>
+        <tbody id="pageBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="pickerBg">
+    <div class="modal">
+      <h3 id="pickerTitle">选择度量值</h3>
+      <div style="margin-bottom:10px"><input type="text" id="pickerSearch" placeholder="搜索度量值 / 表名" oninput="renderPicker()" style="width:100%;height:32px;border:1px solid var(--line);border-radius:6px;padding:0 10px"></div>
+      <div id="pickerList" style="max-height:50vh;overflow:auto"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button class="btn" onclick="closePicker()">取消</button>
+        <button class="btn primary" onclick="applyPicker()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pane" id="pane-semantic">
+    <div class="card">
+      <h2>语义指标（度量值） <span class="hint">AI 只能使用这里定义的指标；id 必须是模型里真实存在的度量值名</span></h2>
+      <table>
+        <thead><tr><th style="width:170px">指标 id（度量值名）</th><th style="width:120px">中文名</th><th>口径说明</th><th style="width:90px">格式</th><th style="width:76px;white-space:nowrap">操作</th></tr></thead>
+        <tbody id="semMeasBody"></tbody>
+      </table>
+      <div style="margin-top:8px"><button class="btn sm" onclick="addSemRow('meas')">+ 添加指标</button></div>
+    </div>
+    <div class="card">
+      <h2>语义维度 <span class="hint">key 供 AI 输出使用；表/列必须是模型里真实存在的字段</span></h2>
+      <table>
+        <thead><tr><th style="width:100px">key</th><th style="width:110px">中文名</th><th style="width:150px">表名</th><th style="width:150px">列名</th><th style="width:76px;white-space:nowrap">操作</th></tr></thead>
+        <tbody id="semDimBody"></tbody>
+      </table>
+      <div style="margin-top:8px"><button class="btn sm" onclick="addSemRow('dim')">+ 添加维度</button></div>
+    </div>
+    <div class="card">
+      <h2>AI 调用说明</h2>
+      <div class="muted" style="line-height:1.9">
+        网关只做代理转发，不保存任何人的 API Key：用户在各自浏览器「AI 设置」里配置接口地址 / Key / 模型。<br>
+        支持三类接口：OpenAI 兼容（/chat/completions）、Anthropic（/v1/messages）、Google Gemini（generateContent）。<br>
+        智能问数与 AI 分析都只能输出「维度 + 指标 + 筛选」的结构化计划，由网关编译成 DAX 后执行；回答中的数字会与查询结果做溯源校验。
+      </div>
+    </div>
+    <div style="margin-bottom:20px"><button class="btn primary" onclick="saveSemantic()">保存语义配置</button></div>
+  </div>
+
+  <div class="pane" id="pane-audit">
+    <div class="card">
+      <h2>审计日志 <span class="hint">最近 100 条，倒序</span></h2>
+      <div class="row" style="margin-bottom:10px"><button class="btn" onclick="loadAudit()">刷新</button></div>
+      <table><thead><tr><th>时间</th><th>事件</th><th>用户</th><th>详情</th></tr></thead><tbody id="auditBody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="grantTitle">数据授权</h3>
+    <div id="grantList"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn primary" onclick="saveGrants()">保存授权</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = { users: [], roles: {}, pages: [], aliases: {}, models: [] };
+let editingGrantsUser = null;
+
+function toast(text, ok = true) {
+  const m = $('msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err');
+  clearTimeout(toast._t); toast._t = setTimeout(() => { m.className = 'msg'; }, 4000);
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+async function api(path, opt = {}) {
+  const r = await fetch(path, { method: opt.method || 'GET', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: opt.body ? JSON.stringify(opt.body) : undefined });
+  if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent('/pages/admin'); throw new Error('未登录'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('请求失败 ' + r.status));
+  return d;
+}
+function roleName(r) { return (state.roles[r] && state.roles[r].title) || r; }
+function allAliases() { return Array.from(new Set([...(state.models || []).map(m => m.alias), ...Object.values(state.aliases || {})])).filter(Boolean); }
+
+async function loadAll() {
+  try {
+    const me = await api('/api/me'); $('who').textContent = me.displayName + '（' + me.username + '）';
+    state = await api('/api/admin/overview');
+    state.semantic = await api('/api/admin/semantic');
+    renderUsers(); renderRoles(); renderAliases(); renderPages(); renderSemantic();
+  } catch (e) { toast(e.message, false); }
+}
+
+function grantSummary(u) {
+  if (u.role === 'admin') return '<span class="tag gray">管理员 · 全部模型</span>';
+  if (!u.grants || !u.grants.length) return '<span class="muted">未授权任何模型</span>';
+  return u.grants.map(g => {
+    const data = g.allData ? '全部数据' : (g.roles && g.roles.length ? '角色:' + g.roles.join('+') : '') + (g.customData ? ' 过滤:' + g.customData : '');
+    return `<span class="tag">${esc(g.alias)} · ${esc(data || '受限')}</span>`;
+  }).join('');
+}
+
+function renderUsers() {
+  $('userCount').textContent = '共 ' + state.users.length + ' 个账号';
+  const sel = $('nuRole');
+  sel.innerHTML = Object.keys(state.roles).filter(r => !state.roles[r].isAdmin).map(r => `<option value="${esc(r)}">${esc(roleName(r))}（${esc(r)}）</option>`).join('');
+  $('userBody').innerHTML = state.users.map(u => `
+    <tr>
+      <td>${esc(u.username)}</td>
+      <td>${esc(u.displayName)}</td>
+      <td><span class="tag ${u.role === 'admin' ? 'admin' : ''}">${esc(roleName(u.role))}</span></td>
+      <td>${grantSummary(u)}</td>
+      <td>
+        <button class="btn sm" onclick="editUser('${esc(u.username)}')">编辑</button>
+        ${u.role === 'admin' ? '' : `<button class="btn sm" onclick="openGrants('${esc(u.username)}')">授权</button>`}
+        <button class="btn sm" onclick="resetPwd('${esc(u.username)}')">重置密码</button>
+        ${u.role === 'admin' ? '' : `<button class="btn sm danger" onclick="delUser('${esc(u.username)}')">删除</button>`}
+      </td>
+    </tr>`).join('');
+}
+
+async function addUser() {
+  try {
+    await api('/api/admin/users', { method: 'POST', body: { username: $('nuUsername').value.trim(), displayName: $('nuName').value.trim(), role: $('nuRole').value, password: $('nuPwd').value } });
+    $('nuUsername').value = ''; $('nuName').value = ''; $('nuPwd').value = '';
+    toast('用户已新增，请点击「授权」分配模型'); await loadAll();
+  } catch (e) { toast(e.message, false); }
+}
+async function editUser(username) {
+  const u = state.users.find(x => x.username === username); if (!u) return;
+  const name = prompt('修改显示名（' + username + '）：', u.displayName); if (name === null) return;
+  const role = prompt('修改角色（' + Object.keys(state.roles).join(' / ') + '）：', u.role); if (role === null) return;
+  try { await api('/api/admin/users/' + encodeURIComponent(username), { method: 'PUT', body: { displayName: name.trim(), role: role.trim() } }); toast('已保存'); await loadAll(); }
+  catch (e) { toast(e.message, false); }
+}
+async function resetPwd(username) {
+  const pwd = prompt('为 ' + username + ' 设置新密码（至少 6 位）：'); if (!pwd) return;
+  try { await api('/api/admin/users/' + encodeURIComponent(username), { method: 'PUT', body: { password: pwd } }); toast('密码已重置，该用户需重新登录'); }
+  catch (e) { toast(e.message, false); }
+}
+async function delUser(username) {
+  if (!confirm('确认删除用户 ' + username + '？')) return;
+  try { await api('/api/admin/users/' + encodeURIComponent(username), { method: 'DELETE' }); toast('已删除'); await loadAll(); }
+  catch (e) { toast(e.message, false); }
+}
+
+function openGrants(username) {
+  const u = state.users.find(x => x.username === username); if (!u) return;
+  editingGrantsUser = username;
+  $('grantTitle').textContent = '数据授权 · ' + u.displayName + '（' + username + '）';
+  const aliases = allAliases();
+  $('grantList').innerHTML = aliases.map((a, i) => {
+    const g = (u.grants || []).find(x => x.alias === a) || { alias: a, allData: true, roles: [], customData: '' };
+    return `<div class="grant" data-alias="${esc(a)}">
+      <div class="grow">
+        <label class="chk"><input type="checkbox" class="g-on" ${u.grants && u.grants.some(x => x.alias === a) ? 'checked' : ''}> 允许访问 <b>${esc(a)}</b></label>
+        <label class="chk"><input type="checkbox" class="g-all" ${g.allData ? 'checked' : ''}> 全部数据（不套安全角色）</label>
+      </div>
+      <div class="grow">
+        <span class="muted">模型安全角色：</span><input type="text" class="g-roles" value="${esc((g.roles || []).join(', '))}" placeholder="多个用逗号分隔，如 华东经理">
+        <span class="muted">自定义过滤 CUSTOMDATA：</span><input type="text" class="g-cd" value="${esc(g.customData || '')}" placeholder="如 华东">
+      </div>
+    </div>`;
+  }).join('') || '<div class="muted">尚未配置任何模型别名</div>';
+  $('modalBg').style.display = 'flex';
+}
+function closeModal() { $('modalBg').style.display = 'none'; editingGrantsUser = null; }
+async function saveGrants() {
+  const grants = [];
+  document.querySelectorAll('#grantList .grant').forEach(el => {
+    if (!el.querySelector('.g-on').checked) return;
+    const alias = el.dataset.alias;
+    const allData = el.querySelector('.g-all').checked;
+    const roles = el.querySelector('.g-roles').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+    const cd = el.querySelector('.g-cd').value.trim();
+    grants.push({ alias, allData, roles: allData ? [] : roles, customData: allData ? null : (cd || null) });
+  });
+  try {
+    await api('/api/admin/users/' + encodeURIComponent(editingGrantsUser), { method: 'PUT', body: { grants } });
+    closeModal(); toast('授权已保存'); await loadAll();
+  } catch (e) { toast(e.message, false); }
+}
+
+function renderRoles() {
+  const pageList = state.pages && state.pages.length ? state.pages : ['finance', 'sales'];
+  const tplList = state.templates || [];
+  $('roleList').innerHTML = Object.keys(state.roles).map(r => {
+    const role = state.roles[r];
+    const checks = pageList.map(p => `<label class="chk"><input type="checkbox" class="rp-${esc(r)}" value="${esc(p)}" ${role.pages && role.pages.includes(p) ? 'checked' : ''}>${esc(p)}</label>`).join('');
+    const tchecks = tplList.map(t => `<label class="chk"><input type="checkbox" class="rt-${esc(r)}" value="${esc(t.id)}" ${role.templates && role.templates.includes(t.id) ? 'checked' : ''}>${esc(t.title)} <span class="muted">(${esc(t.id)})</span></label>`).join('') || '<span class="muted">暂无查询模板</span>';
+    return `<div class="card" style="margin-bottom:10px">
+      <h2>${esc(role.title || r)} <span class="hint">${esc(r)}${role.isAdmin ? ' · 管理员角色' : ''}</span></h2>
+      <div style="margin-bottom:8px"><span class="muted" style="margin-right:10px">可访问页面：</span>${checks || '<span class="muted">无页面文件</span>'}</div>
+      <div style="margin-bottom:8px"><label class="chk"><input type="checkbox" class="rc-${esc(r)}" ${role.allowCustomDax ? 'checked' : ''} ${role.isAdmin ? 'disabled' : ''}> 允许自定义 DAX（不勾选则只能跑下方白名单模板）</label></div>
+      <div style="margin-bottom:10px"><span class="muted" style="margin-right:10px">允许的查询模板：</span>${tchecks}</div>
+      ${role.isAdmin ? '<div class="muted">管理员角色固定拥有全部权限</div>' : `<button class="btn primary sm" onclick="saveRole('${esc(r)}')">保存该角色</button>`}
+    </div>`;
+  }).join('');
+}
+async function saveRole(r) {
+  try {
+    const pages = Array.from(document.querySelectorAll('.rp-' + r)).filter(x => x.checked).map(x => x.value);
+    const allowCustomDax = document.querySelector('.rc-' + r).checked;
+    const templates = Array.from(document.querySelectorAll('.rt-' + r)).filter(x => x.checked).map(x => x.value);
+    await api('/api/admin/roles/' + encodeURIComponent(r), { method: 'PUT', body: { pages, allowCustomDax, templates } });
+    toast('角色已保存'); await loadAll();
+  } catch (e) { toast(e.message, false); }
+}
+
+let pickerPage = null;
+function renderSemantic() {
+  const sem = state.semantic || { measures: [], dimensions: [] };
+  $('semMeasBody').innerHTML = (sem.measures || []).map(m => `<tr>
+    <td><input type="text" class="sm-id" value="${esc(m.id || '')}" style="width:160px"></td>
+    <td><input type="text" class="sm-title" value="${esc(m.title || '')}" style="width:110px"></td>
+    <td><input type="text" class="sm-desc" value="${esc(m.description || '')}" style="width:100%;min-width:220px"></td>
+    <td><select class="sm-fmt">${['money','int','pct','decimal'].map(f => `<option ${m.format === f ? 'selected' : ''}>${f}</option>`).join('')}</select></td>
+    <td><button class="btn sm danger" onclick="this.closest('tr').remove()">删除</button></td>
+  </tr>`).join('') || '<tr><td colspan="5" class="muted">暂无指标</td></tr>';
+  $('semDimBody').innerHTML = (sem.dimensions || []).map(d => `<tr>
+    <td><input type="text" class="sd-key" value="${esc(d.key || '')}" style="width:90px"></td>
+    <td><input type="text" class="sd-title" value="${esc(d.title || '')}" style="width:100px"></td>
+    <td><input type="text" class="sd-table" value="${esc(d.table || '')}" style="width:130px"></td>
+    <td><input type="text" class="sd-col" value="${esc(d.column || '')}" style="width:130px"></td>
+    <td><button class="btn sm danger" onclick="this.closest('tr').remove()">删除</button></td>
+  </tr>`).join('') || '<tr><td colspan="5" class="muted">暂无维度</td></tr>';
+}
+function addSemRow(kind) {
+  if (kind === 'meas') {
+    $('semMeasBody').insertAdjacentHTML('beforeend', `<tr>
+      <td><input type="text" class="sm-id" placeholder="如 KPI.Sales" style="width:160px"></td>
+      <td><input type="text" class="sm-title" placeholder="销售额" style="width:110px"></td>
+      <td><input type="text" class="sm-desc" placeholder="口径说明" style="width:100%;min-width:220px"></td>
+      <td><select class="sm-fmt"><option>money</option><option>int</option><option>pct</option><option>decimal</option></select></td>
+      <td><button class="btn sm danger" onclick="this.closest('tr').remove()">删除</button></td></tr>`);
+  } else {
+    $('semDimBody').insertAdjacentHTML('beforeend', `<tr>
+      <td><input type="text" class="sd-key" placeholder="region" style="width:90px"></td>
+      <td><input type="text" class="sd-title" placeholder="地区" style="width:100px"></td>
+      <td><input type="text" class="sd-table" placeholder="地理位置" style="width:130px"></td>
+      <td><input type="text" class="sd-col" placeholder="地区" style="width:130px"></td>
+      <td><button class="btn sm danger" onclick="this.closest('tr').remove()">删除</button></td></tr>`);
+  }
+}
+async function saveSemantic() {
+  const measures = Array.from(document.querySelectorAll('#semMeasBody tr')).map(tr => ({
+    id: tr.querySelector('.sm-id')?.value.trim() || '', title: tr.querySelector('.sm-title')?.value.trim() || '',
+    description: tr.querySelector('.sm-desc')?.value.trim() || '', format: tr.querySelector('.sm-fmt')?.value || 'money',
+  })).filter(m => m.id);
+  const dimensions = Array.from(document.querySelectorAll('#semDimBody tr')).map(tr => ({
+    key: tr.querySelector('.sd-key')?.value.trim() || '', title: tr.querySelector('.sd-title')?.value.trim() || '',
+    table: tr.querySelector('.sd-table')?.value.trim() || '', column: tr.querySelector('.sd-col')?.value.trim() || '',
+  })).filter(d => d.key && d.table && d.column);
+  try {
+    await api('/api/admin/semantic', { method: 'PUT', body: { measures, dimensions } });
+    toast('语义配置已保存'); await loadAll();
+  } catch (e) { toast(e.message, false); }
+}
+
+function renderPages() {
+  const aliases = ['', ...allAliases()];
+  const tpls = state.templates || [];
+  $('pageBody').innerHTML = (state.pages || []).map(p => {
+    const m = (state.pagesMeta || {})[p] || { title: '', model: '', measures: [], templates: [] };
+    const opts = aliases.map(a => `<option value="${esc(a)}" ${((m.model || '') === a) ? 'selected' : ''}>${a ? esc(a) : '（不绑定，可切换）'}</option>`).join('');
+    const tchk = tpls.map(t => `<label class="chk" style="margin-right:8px"><input type="checkbox" class="pm-tpl" value="${esc(t.id)}" ${(m.templates || []).includes(t.id) ? 'checked' : ''}>${esc(t.title)}</label>`).join('') || '<span class="muted">无模板</span>';
+    return `<tr data-p="${esc(p)}">
+      <td><b>${esc(p)}</b></td>
+      <td><input type="text" class="pm-title" value="${esc(m.title || '')}" placeholder="页面标题" style="width:110px"></td>
+      <td><select class="pm-model">${opts}</select></td>
+      <td>${tchk}</td>
+      <td><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <input type="text" class="pm-meas" value="${esc((m.measures || []).join(', '))}" placeholder="度量值，逗号分隔（可留空）" style="width:240px">
+        <button class="btn sm" onclick="openPicker('${esc(p)}')">选择</button>
+        <button class="btn sm" onclick="extractMeasures('${esc(p)}')">从页面提取</button>
+      </div></td>
+      <td><button class="btn sm primary" onclick="savePage('${esc(p)}')">保存</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted">暂无页面</td></tr>';
+}
+async function savePage(p) {
+  const tr = document.querySelector('#pageBody tr[data-p="' + p + '"]');
+  const title = tr.querySelector('.pm-title').value.trim();
+  const model = tr.querySelector('.pm-model').value;
+  const measures = tr.querySelector('.pm-meas').value.split(/[,，]/).map(x => x.trim()).filter(Boolean);
+  const templates = Array.from(tr.querySelectorAll('.pm-tpl')).filter(x => x.checked).map(x => x.value);
+  try {
+    await api('/api/admin/pages/' + encodeURIComponent(p), { method: 'PUT', body: { title, model, measures, templates } });
+    toast('页面配置已保存'); await loadAll();
+  } catch (e) { toast(e.message, false); }
+}
+let pickerData = [];
+async function openPicker(p) {
+  pickerPage = p;
+  const tr = document.querySelector('#pageBody tr[data-p="' + p + '"]');
+  const model = tr.querySelector('.pm-model').value || (allAliases()[0] || '');
+  $('pickerTitle').textContent = '选择度量值 · ' + p + (model ? '（模型：' + model + '）' : '');
+  $('pickerSearch').value = '';
+  $('pickerList').innerHTML = '<div class="muted">加载中…</div>';
+  $('pickerBg').style.display = 'flex';
+  try {
+    const d = await api('/api/admin/schema-measures?pbi=' + encodeURIComponent(model));
+    pickerData = d.measures || [];
+    renderPicker();
+  } catch (e) { $('pickerList').innerHTML = '<div class="muted">' + esc(e.message) + '</div>'; }
+}
+function renderPicker() {
+  if (!pickerPage) return;
+  const q = ($('pickerSearch').value || '').toLowerCase();
+  const cur = new Set((document.querySelector('#pageBody tr[data-p="' + pickerPage + '"] .pm-meas').value || '').split(/[,，]/).map(x => x.trim()).filter(Boolean));
+  const filtered = pickerData.filter(m => !q || m.name.toLowerCase().includes(q) || (m.table || '').toLowerCase().includes(q));
+  const groups = {};
+  filtered.forEach(m => { const k = m.table || '其他'; (groups[k] = groups[k] || []).push(m); });
+  $('pickerList').innerHTML = Object.keys(groups).map(t =>
+    `<div style="margin-bottom:8px"><div class="muted" style="margin-bottom:4px"><b>${esc(t)}</b>（${groups[t].length}）</div>` +
+    groups[t].map(m => `<label class="chk" style="display:flex;margin:2px 0"><input type="checkbox" class="pk-item" value="${esc(m.name)}" ${cur.has(m.name) ? 'checked' : ''}> ${esc(m.name)}</label>`).join('') + '</div>'
+  ).join('') || '<div class="muted">没有匹配的度量值</div>';
+}
+function closePicker() { $('pickerBg').style.display = 'none'; pickerPage = null; }
+function applyPicker() {
+  const tr = document.querySelector('#pageBody tr[data-p="' + pickerPage + '"] .pm-meas');
+  const cur = new Set(tr.value.split(/[,，]/).map(x => x.trim()).filter(Boolean));
+  document.querySelectorAll('#pickerList .pk-item').forEach(cb => { if (cb.checked) cur.add(cb.value); });
+  tr.value = Array.from(cur).join(', ');
+  closePicker();
+}
+async function extractMeasures(p) {
+  try {
+    const d = await api('/api/admin/pages/' + encodeURIComponent(p) + '/extract');
+    const tr = document.querySelector('#pageBody tr[data-p="' + p + '"] .pm-meas');
+    tr.value = (d.found || []).join(', ');
+    toast('从页面提取到 ' + (d.found || []).length + ' 个度量值（已填入，确认后点保存）');
+  } catch (e) { toast(e.message, false); }
+}
+
+function renderAliases() {
+  $('aliasBody').innerHTML = (state.models || []).map(m => `
+    <tr data-inst="${esc(m.instance)}">
+      <td>${esc(m.instance)}</td>
+      <td>${m.open ? '<span class="tag">已打开</span>' : '<span class="tag gray">未打开</span>'}</td>
+      <td><input type="text" class="al-in" value="${esc(m.alias)}" placeholder="业务别名"></td>
+    </tr>`).join('') || '<tr><td colspan="3" class="muted">暂无模型</td></tr>';
+}
+async function saveAliases() {
+  const aliases = {};
+  document.querySelectorAll('#aliasBody tr').forEach(tr => { aliases[tr.dataset.inst] = tr.querySelector('.al-in').value.trim(); });
+  try { await api('/api/admin/aliases', { method: 'PUT', body: { aliases } }); toast('别名已保存'); await loadAll(); }
+  catch (e) { toast(e.message, false); }
+}
+
+async function loadAudit() {
+  try {
+    const d = await api('/api/admin/audit?limit=100');
+    $('auditBody').innerHTML = d.items.map(x => {
+      const t = x.ts ? new Date(x.ts).toLocaleString('zh-CN', { hour12: false }) : '';
+      const ev = x.event || '';
+      let detail = '';
+      if (ev === 'query') detail = `[${x.model || ''}] ${x.status} · ${x.ms}ms · ${x.rows}行${x.truncated ? '（截断）' : ''} · ip ${x.ip || '-'} · sid ${x.sid || '-'} · ${x.dax || ''}`;
+      else if (ev === 'query_error') detail = `[${x.model || ''}] ${x.error || ''} · ip ${x.ip || '-'} · sid ${x.sid || '-'} · ${x.dax || ''}`;
+      else if (ev === 'page_denied') detail = `尝试访问 /pages/${x.page}`;
+      else if (ev === 'model_denied') detail = `尝试访问模型 ${x.alias}`;
+      else if (ev === 'login_ok' || ev === 'login_fail') detail = `ip ${x.ip || ''}` + (x.sid ? ' · sid ' + x.sid : '') + (x.role ? ' · ' + x.role : '');
+      else detail = JSON.stringify(x).slice(0, 180);
+      const bad = /fail|denied|error/.test(ev);
+      return `<tr><td style="white-space:nowrap">${esc(t)}</td><td class="log-event" style="${bad ? 'color:#e5395c' : ''}">${esc(ev)}</td><td>${esc(x.username || x.by || '')}</td><td><div class="log-dax" title="${esc(detail)}">${esc(detail)}</div></td></tr>`;
+    }).join('') || '<tr><td colspan="4" class="muted">暂无日志</td></tr>';
+  } catch (e) { toast(e.message, false); }
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(x => x.classList.remove('active'));
+  t.classList.add('active'); $('pane-' + t.dataset.pane).classList.add('active');
+  if (t.dataset.pane === 'audit') loadAudit();
+}));
+$('modalBg').addEventListener('click', e => { if (e.target === $('modalBg')) closeModal(); });
+
+async function logout() { await fetch('/api/logout', { method: 'POST' }); location.href = '/login'; }
+
+loadAll();
+</script>
+</body>
+</html>

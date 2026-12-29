@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>查询控制台 · PBI 网关</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#fff; --line:#e5e8f0; --text:#1f2329; --muted:#86909c;
+    --accent:#1677ff; --accent-soft:#e8f3ff; --ok:#389e0d; --danger:#e5395c;
+    --mono:Consolas,"Cascadia Code","JetBrains Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:10px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line);flex:0 0 auto}
+  header h1{font-size:16px;font-weight:700}
+  .badge{font-size:12px;padding:2px 9px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
+  .sp{flex:1}
+  .btn{height:30px;padding:0 12px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text);display:inline-flex;align-items:center;gap:5px}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#0958d9;color:#fff}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.sm{height:26px;padding:0 9px;font-size:12px}
+  .muted{color:var(--muted);font-size:12px}
+
+  .app-main{flex:1;display:grid;grid-template-columns:250px 1fr;min-height:0}
+  .sidebar{background:#fff;border-right:1px solid var(--line);padding:12px;overflow:auto}
+  .side-section{margin-bottom:18px}
+  .side-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}
+  .inst-item{padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:7px}
+  .inst-item:hover{border-color:var(--accent)}
+  .inst-item.active{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .inst-item .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+  .quick-item,.hist-item{padding:6px 9px;border-radius:6px;cursor:pointer;font-size:12.5px;color:#4e5969;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;list-style:none}
+  .quick-item:hover,.hist-item:hover{background:var(--accent-soft);color:var(--accent)}
+  .hist-item{font-family:var(--mono);font-size:12px}
+
+  .content{display:flex;flex-direction:column;min-width:0;min-height:0;padding:12px 16px 0}
+  .editor-card{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto;margin-bottom:10px}
+  .editor-header{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .ed-label{color:var(--text);font-weight:600;font-size:13px;margin-right:8px}
+  .ed-badge{font-family:var(--mono);font-size:11px;background:#f2f3f5;border-radius:4px;padding:1px 6px}
+  .ed-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .editor-body{display:flex;min-height:150px;max-height:240px}
+  .editor-gutter{width:40px;padding:10px 8px;text-align:right;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#b0b8c4;background:#fbfcfe;border-right:1px solid #f0f2f6;overflow:hidden;user-select:none;white-space:pre}
+  .editor-gutter:empty{display:none}
+  textarea{flex:1;border:0;outline:none;resize:none;padding:10px 12px;font-family:var(--mono);font-size:13px;line-height:1.6;background:#fbfcfe;color:var(--text);min-height:150px}
+  textarea:focus{background:#fff}
+  .editor-footer{display:flex;align-items:center;padding:5px 12px;border-top:1px solid #f0f2f6;font-size:11px;color:var(--muted);gap:12px}
+  .editor-footer .ef-val{font-family:var(--mono);color:#4e5969}
+  .tpl-panel{padding:18px;font-size:13px;color:#4e5969;background:#fbfcfe}
+  .tpl-panel b{color:var(--text)}
+
+  .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;flex:0 0 auto}
+  .toolbar .stat{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .toolbar input[type=number]{height:30px;width:88px;border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px;background:#fff;color:var(--text)}
+  .toolbar .val{font-family:var(--mono);color:var(--text)}
+
+  .result-card{background:#fff;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+  .result-header{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted);flex:0 0 auto}
+  .result-header .rh-title{color:var(--text);font-weight:600;font-size:13px;margin-right:10px}
+  .result-header .rh-stat{margin-left:12px}
+  .result-scroll{flex:1;overflow:auto;min-height:0}
+  .empty-state{padding:44px 20px;text-align:center;color:var(--muted)}
+  .empty-state h4{font-size:14px;color:#4e5969;margin-bottom:6px}
+  .empty-state p{font-size:12.5px}
+  .err-box{display:none;margin:10px 12px;background:#fff1f0;border:1px solid #ffd6de;color:#b42318;border-radius:8px;padding:10px 12px;font-size:12.5px;font-family:var(--mono);white-space:pre-wrap;flex:0 0 auto}
+  table{border-collapse:collapse;font-size:12.5px;width:100%}
+  th{position:sticky;top:0;background:#f7f8fa;text-align:left;color:#4e5969;font-weight:500;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+  td{padding:6px 10px;border-bottom:1px solid #f0f2f6;white-space:nowrap;font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:none}
+  .status-bar{flex:0 0 auto;padding:6px 4px;font-size:12px;color:var(--muted)}
+  .status-bar.ok{color:var(--ok)}.status-bar.err{color:var(--danger)}
+  .hidden{display:none!important}
+  @media(max-width:820px){.app-main{grid-template-columns:1fr}.sidebar{border-right:0;border-bottom:1px solid var(--line);max-height:180px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>查询控制台</h1>
+  <span class="badge" id="roleBadge">—</span>
+  <div class="sp"></div>
+  <span class="muted" id="who">—</span>
+  <a class="btn" href="/home" style="text-decoration:none">我的看板</a>
+  <button class="btn" onclick="logout()">退出登录</button>
+</header>
+
+<div class="app-main">
+  <aside class="sidebar">
+    <div class="side-section">
+      <div class="side-label">模型实例</div>
+      <div id="instanceList"><div class="muted">加载中…</div></div>
+    </div>
+    <div class="side-section" id="quickSection">
+      <div class="side-label">快捷查询</div>
+      <ul id="quickList"></ul>
+    </div>
+    <div class="side-section" id="tplSection" style="display:none">
+      <div class="side-label">查询模板</div>
+      <ul id="tplList"></ul>
+    </div>
+    <div class="side-section" id="histSection">
+      <div class="side-label"><span>历史记录</span><button class="btn sm" onclick="clearHistory()">清空</button></div>
+      <ul id="histList"></ul>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="editor-card">
+      <div class="editor-header">
+        <span class="ed-label">DAX Query</span><span class="ed-badge">.dax</span>
+        <div class="ed-right"><span>Ctrl + Enter 执行</span><button class="btn sm" id="clearEditorBtn" onclick="clearEditor()">清空</button></div>
+      </div>
+      <div class="editor-body" id="editorBody">
+        <div class="editor-gutter" id="gutter"></div>
+        <textarea id="dax" spellcheck="false" placeholder="EVALUATE ROW(&quot;销售额&quot;, [KPI.Sales])"></textarea>
+      </div>
+      <div class="tpl-panel hidden" id="tplPanel">当前角色只允许使用预置查询模板：请在左侧「查询模板」中选择，再点运行。</div>
+      <div class="editor-footer" id="editorFooter">
+        <span>Ln <span class="ef-val" id="efLine">1</span></span>
+        <span>Col <span class="ef-val" id="efCol">1</span></span>
+        <span>Chars <span class="ef-val" id="efChars">0</span></span>
+        <span>Lines <span class="ef-val" id="efLines">1</span></span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn primary" id="runBtn" onclick="runQuery()">▶ 运行</button>
+      <button class="btn" onclick="clearResults()">清空结果</button>
+      <button class="btn" onclick="exportCsv()">导出 CSV</button>
+      <span class="sp"></span>
+      <span class="stat">最大行数 <input type="number" id="maxRows" value="1000" min="1" max="100000"></span>
+      <span class="stat" id="statRows" style="display:none">行数 <span class="val" id="valRows"></span></span>
+      <span class="stat" id="statTime" style="display:none">耗时 <span class="val" id="valTime"></span></span>
+    </div>
+
+    <div class="result-card">
+      <div class="result-header">
+        <span class="rh-title">结果</span>
+        <span class="rh-stat" id="rhCount"></span>
+        <span class="rh-stat" id="rhTime"></span>
+        <span class="rh-stat" id="rhModel"></span>
+      </div>
+      <div class="err-box" id="errBox"></div>
+      <div class="result-scroll" id="resultScroll">
+        <div class="empty-state" id="emptyState">
+          <h4>准备就绪</h4>
+          <p>输入 DAX 查询后按 <b>Ctrl + Enter</b> 或点击「运行」。</p>
+        </div>
+        <table id="resultTable" style="display:none"></table>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">● 就绪</div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let customMode = true;
+let lastResult = null;
+let currentInstance = '';
+let queryHistory = [];
+try { queryHistory = JSON.parse(localStorage.getItem('pbic_history') || '[]'); } catch (e) { queryHistory = []; }
+
+const quickQueries = [
+  { label: '全部表', dax: 'EVALUATE INFO.VIEW.TABLES()' },
+  { label: '全部度量值', dax: 'EVALUATE INFO.VIEW.MEASURES()' },
+  { label: '全部列', dax: 'EVALUATE INFO.VIEW.COLUMNS()' },
+  { label: '度量值与表达式', dax: 'EVALUATE SELECTCOLUMNS(INFO.VIEW.MEASURES(), "表", [Table], "度量值", [Name], "表达式", [Expression])' },
+  { label: '核心指标', dax: 'EVALUATE ROW("销售额",[KPI.Sales],"利润",[KPI.Profit],"利润率",[KPI.Profit%],"销量",[KPI.Qty])' },
+  { label: '年度趋势', dax: "EVALUATE SUMMARIZECOLUMNS('日期'[年份名称],\"销售额\",[KPI.Sales]) ORDER BY '日期'[年份名称]" },
+  { label: 'Top10 产品', dax: "EVALUATE TOPN(10, SUMMARIZECOLUMNS('产品'[产品名称],'产品'[产品类别],\"销售额\",[KPI.Sales]), [销售额], DESC) ORDER BY [销售额] DESC" },
+  { label: '连通性测试', dax: 'EVALUATE ROW("ping", 1 + 1)' },
+];
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function setStatus(text, cls) { const b = $('statusBar'); b.textContent = text; b.className = 'status-bar' + (cls ? ' ' + cls : ''); }
+
+async function logout() { await fetch('/api/logout', { method: 'POST' }); location.href = '/login'; }
+
+// ---------- 编辑器 ----------
+function updateEditorStats() {
+  const ta = $('dax'); const text = ta.value;
+  $('efChars').textContent = text.length;
+  const lines = text.split('\n').length; $('efLines').textContent = lines;
+  const before = text.substring(0, ta.selectionStart);
+  $('efLine').textContent = before.split('\n').length;
+  $('efCol').textContent = before.length - before.lastIndexOf('\n');
+  $('gutter').textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+  $('clearEditorBtn').style.visibility = text.length ? 'visible' : 'hidden';
+}
+function clearEditor() { $('dax').value = ''; updateEditorStats(); $('dax').focus(); }
+function setDax(text) { $('dax').value = text; updateEditorStats(); $('dax').focus(); }
+$('dax').addEventListener('input', updateEditorStats);
+$('dax').addEventListener('click', updateEditorStats);
+$('dax').addEventListener('keyup', updateEditorStats);
+$('dax').addEventListener('scroll', () => { $('gutter').scrollTop = $('dax').scrollTop; });
+
+// ---------- 侧栏 ----------
+function renderInstances(names) {
+  if (!names.length) { $('instanceList').innerHTML = '<div class="muted">无可用模型</div>'; return; }
+  $('instanceList').innerHTML = names.map(n => `<div class="inst-item ${n === currentInstance ? 'active' : ''}" data-name="${esc(n)}"><span class="dot"></span>${esc(n)}</div>`).join('');
+  document.querySelectorAll('.inst-item').forEach(el => el.addEventListener('click', () => {
+    currentInstance = el.dataset.name;
+    renderInstances(names);
+    setStatus('● 已切换模型：' + currentInstance);
+  }));
+}
+function renderQuick() {
+  $('quickList').innerHTML = quickQueries.map((q, i) => `<li class="quick-item" title="${esc(q.dax)}" onclick="setDax(quickQueries[${i}].dax)">${esc(q.label)}</li>`).join('');
+}
+function renderTemplates(tpls) {
+  $('tplList').innerHTML = tpls.map((t, i) => `<li class="quick-item" data-id="${esc(t.id)}" onclick="selectTemplate('${esc(t.id)}')">${esc(t.title)}</li>`).join('') || '<li class="muted" style="padding:6px 9px">无可用模板</li>';
+  if (tpls.length) selectTemplate(tpls[0].id);
+}
+let selectedTpl = '';
+function selectTemplate(id) {
+  selectedTpl = id;
+  document.querySelectorAll('#tplList .quick-item').forEach(el => el.style.background = el.dataset.id === id ? 'var(--accent-soft)' : '');
+  document.querySelectorAll('#tplList .quick-item').forEach(el => el.style.color = el.dataset.id === id ? 'var(--accent)' : '');
+  setStatus('● 已选择模板：' + id);
+}
+function renderHistory() {
+  $('histList').innerHTML = queryHistory.length
+    ? queryHistory.map((h, i) => `<li class="hist-item" title="${esc(h)}" onclick="setDax(queryHistory[${i}])">${esc(h)}</li>`).join('')
+    : '<li class="muted" style="padding:6px 9px">暂无历史</li>';
+}
+function pushHistory(text) {
+  queryHistory = [text, ...queryHistory.filter(x => x !== text)].slice(0, 12);
+  localStorage.setItem('pbic_history', JSON.stringify(queryHistory));
+  renderHistory();
+}
+function clearHistory() { queryHistory = []; localStorage.removeItem('pbic_history'); renderHistory(); }
+
+// ---------- 初始化 ----------
+async function init() {
+  try {
+    const me = await fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json());
+    if (!me.username) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
+    $('who').textContent = me.displayName + '（' + me.username + '）';
+    $('roleBadge').textContent = me.roleTitle || me.role;
+    customMode = !!me.allowCustomDax;
+
+    const inst = await fetch('/api/instances', { credentials: 'same-origin' }).then(r => r.json());
+    const names = (inst.instances || []).map(x => x.name);
+    currentInstance = names[0] || '';
+    renderInstances(names);
+
+    if (customMode) {
+      renderQuick(); renderHistory(); updateEditorStats();
+    } else {
+      $('editorBody').classList.add('hidden');
+      $('editorFooter').classList.add('hidden');
+      $('tplPanel').classList.remove('hidden');
+      $('quickSection').style.display = 'none';
+      $('tplSection').style.display = '';
+      $('histSection').style.display = 'none';
+      const t = await fetch('/api/templates', { credentials: 'same-origin' }).then(r => r.json());
+      renderTemplates(t.templates || []);
+    }
+    setStatus('● 就绪 · 模型 ' + (currentInstance || '—'));
+  } catch (e) { showErr('初始化失败：' + e.message); }
+}
+
+// ---------- 执行 ----------
+function showErr(msg) { $('errBox').textContent = msg; $('errBox').style.display = 'block'; }
+function hideErr() { $('errBox').style.display = 'none'; }
+
+async function runQuery() {
+  hideErr();
+  const body = { max_rows: Math.min(Math.max(parseInt($('maxRows').value, 10) || 1000, 1), 100000) };
+  if (currentInstance) body.pbi = currentInstance;
+  if (customMode) {
+    const dax = $('dax').value.trim();
+    if (!dax) { showErr('请输入 DAX 查询'); return; }
+    body.dax = dax;
+  } else {
+    if (!selectedTpl) { showErr('请先在左侧选择查询模板'); return; }
+    body.template = selectedTpl;
+  }
+  $('runBtn').disabled = true;
+  setStatus('● 执行中…');
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
+    if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    lastResult = d;
+    renderResult(d);
+    if (customMode) pushHistory(body.dax);
+    setStatus('● 成功 · ' + d.row_count + ' 行 · ' + d.execution_time_ms + ' ms', 'ok');
+  } catch (e) {
+    $('resultTable').style.display = 'none';
+    $('emptyState').style.display = 'none';
+    $('statRows').style.display = 'none'; $('statTime').style.display = 'none';
+    $('rhCount').textContent = ''; $('rhTime').textContent = ''; $('rhModel').textContent = '';
+    showErr(e.message);
+    setStatus('● 失败', 'err');
+  } finally { $('runBtn').disabled = false; }
+}
+
+function renderResult(d) {
+  $('statRows').style.display = ''; $('statTime').style.display = '';
+  $('valRows').textContent = d.row_count; $('valTime').textContent = d.execution_time_ms + ' ms';
+  $('rhCount').textContent = d.row_count + ' 行' + (d.truncated ? '（可能已截断）' : '');
+  $('rhTime').textContent = d.execution_time_ms + ' ms';
+  $('rhModel').textContent = '模型 ' + d.pbi;
+  const table = $('resultTable');
+  if (!d.rows || !d.rows.length) {
+    table.style.display = 'none'; $('emptyState').style.display = ''; $('emptyState').innerHTML = '<h4>查询成功</h4><p>无数据行</p>'; return;
+  }
+  $('emptyState').style.display = 'none';
+  const fmt = v => v === null || v === undefined ? '<span class="muted">null</span>' : esc(typeof v === 'number' ? (Number.isInteger(v) ? v : v.toFixed(4).replace(/\.?0+$/, '')) : v);
+  table.innerHTML = '<thead><tr>' + d.columns.map(c => `<th>${esc(c)}</th>`).join('') + '</tr></thead><tbody>' +
+    d.rows.map(r => '<tr>' + r.map(v => `<td>${fmt(v)}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  table.style.display = '';
+}
+
+function clearResults() {
+  lastResult = null;
+  $('resultTable').style.display = 'none';
+  $('emptyState').style.display = '';
+  $('emptyState').innerHTML = '<h4>准备就绪</h4><p>输入 DAX 查询后按 <b>Ctrl + Enter</b> 或点击「运行」。</p>';
+  $('statRows').style.display = 'none'; $('statTime').style.display = 'none';
+  $('rhCount').textContent = ''; $('rhTime').textContent = ''; $('rhModel').textContent = '';
+  hideErr(); setStatus('● 就绪');
+}
+
+function exportCsv() {
+  if (!lastResult || !lastResult.rows || !lastResult.rows.length) { setStatus('● 没有可导出的结果', 'err'); return; }
+  const cell = v => {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lines = [lastResult.columns.map(cell).join(',')];
+  lastResult.rows.forEach(r => lines.push(r.map(cell).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'query_result_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  setStatus('● 已导出 CSV', 'ok');
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runQuery(); }
+});
+
+init();
+</script>
+</body>
+</html>

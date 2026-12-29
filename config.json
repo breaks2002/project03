@@ -1,0 +1,289 @@
+{
+  "port": 5090,
+  "host": "0.0.0.0",
+  "sessionHours": 8,
+  "defaultMaxRows": 1000,
+  "maxRowsLimit": 100000,
+  "users": [
+    {
+      "username": "admin",
+      "displayName": "管理员",
+      "role": "admin",
+      "passwordHash": "pbkdf2$bb998eee64ffd0ccf81ae3b93b148240$6c82d40cc13c476015dab372abbacd817142171977c32cc4b200b66a4c3b7326",
+      "grants": []
+    },
+    {
+      "username": "finance",
+      "displayName": "财务部",
+      "role": "finance",
+      "passwordHash": "pbkdf2$e2c1bc663b8aed23b470a08ff33e1a58$0f68bfd06ef8b69e357c56daf9f85592bd4eae5bb0b5be6d4be12a5c2ea9213d",
+      "grants": [
+        {
+          "alias": "经营模型",
+          "allData": true,
+          "roles": [],
+          "customData": null
+        },
+        {
+          "alias": "预测模型",
+          "allData": true,
+          "roles": [],
+          "customData": null
+        }
+      ]
+    },
+    {
+      "username": "sales",
+      "displayName": "销售部",
+      "role": "sales",
+      "passwordHash": "pbkdf2$985b583fb0cee2f3e57a05ec859441c3$737322bbdd4d0e3a83bd11cb2d44d8160ba32cd4a9ddb44f647792be8c178727",
+      "grants": [
+        {
+          "alias": "经营模型",
+          "allData": true,
+          "roles": [],
+          "customData": null
+        },
+        {
+          "alias": "预测模型",
+          "allData": true,
+          "roles": [],
+          "customData": null
+        }
+      ]
+    },
+    {
+      "username": "east",
+      "displayName": "华东经理",
+      "role": "sales",
+      "passwordHash": "pbkdf2$c94002497edb75c12d875e9490ed6c87$2c8a324f923f010d50ddc30c41266e8b85ed4af62aae06e50e39919f3e9d6233",
+      "grants": [
+        {
+          "alias": "经营模型",
+          "allData": false,
+          "roles": [
+            "华东经理"
+          ],
+          "customData": null
+        }
+      ]
+    },
+    {
+      "username": "viewer",
+      "displayName": "只读用户",
+      "role": "viewer",
+      "passwordHash": "pbkdf2$03686ace2d6113a42af55f8151aa06a9$506b7b2c0477c289402df8d252fec02c8d488f492b564b6fc9574e96c13507c2",
+      "grants": [
+        {
+          "alias": "经营模型",
+          "allData": true,
+          "roles": [],
+          "customData": null
+        }
+      ]
+    }
+  ],
+  "roles": {
+    "admin": {
+      "title": "管理员",
+      "pages": [
+        "admin",
+        "console"
+      ],
+      "isAdmin": true,
+      "allowCustomDax": true,
+      "templates": []
+    },
+    "finance": {
+      "title": "财务看板",
+      "pages": [
+        "finance",
+        "console"
+      ],
+      "isAdmin": false,
+      "allowCustomDax": true,
+      "templates": []
+    },
+    "sales": {
+      "title": "销售看板",
+      "pages": [
+        "sales",
+        "console"
+      ],
+      "isAdmin": false,
+      "allowCustomDax": true,
+      "templates": []
+    },
+    "viewer": {
+      "title": "只读角色（仅模板）",
+      "pages": [
+        "sales",
+        "console"
+      ],
+      "allowCustomDax": false,
+      "templates": [
+        "kpi.sales",
+        "sales.byYear",
+        "sales.byRegion",
+        "sales.topProducts"
+      ]
+    }
+  },
+  "aliases": {
+    "Model": "经营模型",
+    "Model2": "预测模型"
+  },
+  "templates": {
+    "kpi.sales": {
+      "title": "核心指标",
+      "dax": "EVALUATE ROW(\"销售额\",[KPI.Sales],\"销量\",[KPI.Qty],\"客单价\",[客单价],\"客户数\",[客户数])"
+    },
+    "sales.byYear": {
+      "title": "年度销售额趋势",
+      "dax": "EVALUATE SUMMARIZECOLUMNS('日期'[年份名称],\"销售额\",[KPI.Sales]) ORDER BY '日期'[年份名称]"
+    },
+    "sales.byRegion": {
+      "title": "地区销售",
+      "dax": "EVALUATE SUMMARIZECOLUMNS('地理位置'[地区],\"销售额\",[KPI.Sales]) ORDER BY [销售额] DESC"
+    },
+    "sales.topProducts": {
+      "title": "Top10 产品",
+      "dax": "EVALUATE TOPN(10, SUMMARIZECOLUMNS('产品'[产品名称],'产品'[产品类别],\"销售额\",[KPI.Sales]), [销售额], DESC) ORDER BY [销售额] DESC"
+    }
+  },
+  "pages": {
+    "finance": {
+      "title": "财务看板",
+      "model": "经营模型",
+      "measures": [
+        "KPI.Sales",
+        "KPI.Profit",
+        "KPI.Profit%",
+        "KPI.Cost",
+        "KPI.Discount",
+        "KPI.SalesPrice",
+        "KPI.Qty",
+        "客单价",
+        "客户数",
+        "销售额同比%",
+        "平均折扣率"
+      ],
+      "templates": []
+    },
+    "sales": {
+      "title": "销售看板",
+      "model": "经营模型",
+      "measures": [
+        "KPI.Sales",
+        "KPI.Qty",
+        "客单价",
+        "客户数"
+      ],
+      "templates": []
+    }
+  },
+  "maxConcurrencyPerModel": 3,
+  "queueTimeoutSeconds": 10,
+  "semantic": {
+    "measures": [
+      {
+        "id": "KPI.Sales",
+        "title": "销售额",
+        "description": "订单行销售额合计",
+        "format": "money"
+      },
+      {
+        "id": "KPI.Profit",
+        "title": "利润",
+        "description": "订单行利润合计",
+        "format": "money"
+      },
+      {
+        "id": "KPI.Profit%",
+        "title": "利润率",
+        "description": "利润 / 销售额",
+        "format": "pct"
+      },
+      {
+        "id": "KPI.Cost",
+        "title": "成本",
+        "description": "订单成本合计",
+        "format": "money"
+      },
+      {
+        "id": "KPI.Discount",
+        "title": "折扣金额",
+        "description": "订单折扣合计",
+        "format": "money"
+      },
+      {
+        "id": "平均折扣率",
+        "title": "平均折扣率",
+        "description": "折扣 / 折前销售额",
+        "format": "pct"
+      },
+      {
+        "id": "KPI.Qty",
+        "title": "销量",
+        "description": "订单数量合计",
+        "format": "int"
+      },
+      {
+        "id": "客单价",
+        "title": "客单价",
+        "description": "销售额 / 销量",
+        "format": "decimal"
+      },
+      {
+        "id": "客户数",
+        "title": "客户数",
+        "description": "去重客户数",
+        "format": "int"
+      },
+      {
+        "id": "销售额同比%",
+        "title": "销售额同比",
+        "description": "销售额对比去年同期增长率",
+        "format": "pct"
+      }
+    ],
+    "dimensions": [
+      {
+        "key": "year",
+        "title": "年份",
+        "table": "日期",
+        "column": "年份名称"
+      },
+      {
+        "key": "region",
+        "title": "地区",
+        "table": "地理位置",
+        "column": "地区"
+      },
+      {
+        "key": "category",
+        "title": "产品类别",
+        "table": "产品",
+        "column": "产品类别"
+      },
+      {
+        "key": "ctype",
+        "title": "客户类型",
+        "table": "客户",
+        "column": "客户类型"
+      },
+      {
+        "key": "manager",
+        "title": "销售经理",
+        "table": "销售经理",
+        "column": "销售经理"
+      },
+      {
+        "key": "product",
+        "title": "产品",
+        "table": "产品",
+        "column": "产品名称"
+      }
+    ]
+  }
+}
